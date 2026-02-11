@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}노출 매핑 관리 - 네이버 바이럴 노출 관리{% endblock %}
+
+{% block content %}
+<h1>노출 매핑 관리</h1>
+
+<div class="form-section">
+    <h2>매핑 등록</h2>
+    <form method="post" action="/mappings/create" class="mapping-form">
+        <div class="form-row">
+            <div class="form-group">
+                <label>상품</label>
+                <select name="product_id" id="product_select" required>
+                    <option value="">상품 선택</option>
+                    {% for p in products %}
+                    <option value="{{ p.id }}">{{ p.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>키워드</label>
+                <select name="keyword_id" id="keyword_select" required>
+                    <option value="">키워드 선택</option>
+                    {% for kw in keywords %}
+                    <option value="{{ kw.id }}" data-product="{{ kw.product_id }}">{{ kw.keyword }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>계정 유형</label>
+                <select name="account_type" id="account_type_select" required>
+                    <option value="">유형 선택</option>
+                    <option value="blog">블로그</option>
+                    <option value="cafe">카페</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>계정</label>
+                <select name="account_id" id="account_select" required>
+                    <option value="">계정 선택</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <button type="submit" class="btn btn-primary">매핑 추가</button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<table class="data-table">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>상품</th>
+            <th>키워드</th>
+            <th>계정유형</th>
+            <th>계정ID</th>
+            <th>등록일</th>
+            <th>작업</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for m in mappings %}
+        <tr>
+            <td>{{ m.id }}</td>
+            <td>{{ m.product_name }}</td>
+            <td>{{ m.keyword_text }}</td>
+            <td>
+                <span class="badge {% if m.account_type == 'blog' %}badge-info{% else %}badge-secondary{% endif %}">
+                    {{ m.account_type }}
+                </span>
+            </td>
+            <td>{{ m.account_identifier }}</td>
+            <td>{{ m.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td>
+                <form method="post" action="/mappings/{{ m.id }}/delete" class="inline-form"
+                      onsubmit="return confirm('이 매핑을 삭제하시겠습니까?')">
+                    <button type="submit" class="btn btn-sm btn-danger">삭제</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% if not mappings %}
+<div class="empty-state">
+    <p>등록된 노출 매핑이 없습니다.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // 상품 선택 시 해당 상품의 키워드만 필터링
+    const productSelect = document.getElementById('product_select');
+    const keywordSelect = document.getElementById('keyword_select');
+    const allKeywordOptions = Array.from(keywordSelect.querySelectorAll('option[data-product]'));
+
+    productSelect.addEventListener('change', function() {
+        const pid = this.value;
+        keywordSelect.innerHTML = '<option value="">키워드 선택</option>';
+        allKeywordOptions.forEach(opt => {
+            if (!pid || opt.dataset.product === pid) {
+                keywordSelect.appendChild(opt.cloneNode(true));
+            }
+        });
+    });
+
+    // 계정 유형 선택 시 해당 유형의 계정만 표시
+    const accountTypeSelect = document.getElementById('account_type_select');
+    const accountSelect = document.getElementById('account_select');
+
+    const blogAccounts = [
+        {% for b in blog_accounts %}
+        { id: {{ b.id }}, label: "{{ b.blog_id }}" },
+        {% endfor %}
+    ];
+    const cafeAccounts = [
+        {% for c in cafe_accounts %}
+        { id: {{ c.id }}, label: "{{ c.cafe_id }}" },
+        {% endfor %}
+    ];
+
+    accountTypeSelect.addEventListener('change', function() {
+        const type = this.value;
+        accountSelect.innerHTML = '<option value="">계정 선택</option>';
+        const accounts = type === 'blog' ? blogAccounts : type === 'cafe' ? cafeAccounts : [];
+        accounts.forEach(a => {
+            const opt = document.createElement('option');
+            opt.value = a.id;
+            opt.textContent = a.label;
+            accountSelect.appendChild(opt);
+        });
+    });
+</script>
+{% endblock %}

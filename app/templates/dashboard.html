@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}대시보드 - 네이버 바이럴 노출 관리{% endblock %}
+
+{% block content %}
+<h1>대시보드</h1>
+
+<div class="summary-cards">
+    <div class="card">
+        <div class="card-number">{{ product_count }}</div>
+        <div class="card-label">상품</div>
+    </div>
+    <div class="card">
+        <div class="card-number">{{ keyword_count }}</div>
+        <div class="card-label">키워드</div>
+    </div>
+    <div class="card">
+        <div class="card-number">{{ blog_count }}</div>
+        <div class="card-label">블로그</div>
+    </div>
+    <div class="card">
+        <div class="card-number">{{ cafe_count }}</div>
+        <div class="card-label">카페</div>
+    </div>
+    <div class="card">
+        <div class="card-number">{{ mapping_count }}</div>
+        <div class="card-label">노출매핑</div>
+    </div>
+</div>
+
+<div class="monitoring-status-bar">
+    {% if monitoring_status.running %}
+        <div class="status-indicator status-running">
+            <span class="spinner"></span>
+            모니터링 실행 중... ({{ monitoring_status.completed }}/{{ monitoring_status.total }})
+        </div>
+    {% elif monitoring_status.last_error %}
+        <div class="status-indicator status-error">
+            마지막 오류: {{ monitoring_status.last_error }}
+        </div>
+    {% else %}
+        <div class="status-indicator status-idle">
+            대기 중
+        </div>
+    {% endif %}
+</div>
+
+<div class="toolbar">
+    <form method="get" action="/" class="inline-form">
+        <label for="check_date">조회 날짜:</label>
+        <input type="date" id="check_date" name="check_date" value="{{ target_date }}">
+        <button type="submit" class="btn btn-primary">조회</button>
+    </form>
+    <form method="post" action="/run-monitoring" class="inline-form">
+        <button type="submit" class="btn btn-warning"
+            {% if monitoring_status.running %}disabled{% endif %}
+            onclick="return confirm('모니터링을 즉시 실행하시겠습니까?')">
+            {% if monitoring_status.running %}실행 중...{% else %}수동 모니터링 실행{% endif %}
+        </button>
+    </form>
+</div>
+
+{% if results %}
+<div class="result-summary">
+    <span class="badge badge-success">노출: {{ exposed_count }}</span>
+    <span class="badge badge-danger">미노출: {{ not_exposed_count }}</span>
+    <span class="badge badge-warning">변동: {{ changed_count }}</span>
+</div>
+
+<table class="data-table">
+    <thead>
+        <tr>
+            <th>상품</th>
+            <th>키워드</th>
+            <th>계정유형</th>
+            <th>계정ID</th>
+            <th>API 결과</th>
+            <th>API 순위</th>
+            <th>브라우저 결과</th>
+            <th>브라우저 순위</th>
+            <th>상태</th>
+            <th>전일 상태</th>
+            <th>변동</th>
+            <th>순위변동</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for r in results %}
+        <tr class="{% if r.status_changed %}row-changed{% endif %}">
+            <td>{{ r.product_name }}</td>
+            <td>{{ r.keyword_text }}</td>
+            <td>
+                <span class="badge {% if r.account_type == 'blog' %}badge-info{% else %}badge-secondary{% endif %}">
+                    {{ r.account_type }}
+                </span>
+            </td>
+            <td>{{ r.account_identifier }}</td>
+            <td>
+                {% if r.api_found %}
+                    <span class="status-dot dot-green"></span> 발견
+                {% else %}
+                    <span class="status-dot dot-red"></span> 미발견
+                {% endif %}
+            </td>
+            <td>{{ r.api_rank or '-' }}</td>
+            <td>
+                {% if r.browser_found %}
+                    <span class="status-dot dot-green"></span> 노출
+                {% else %}
+                    <span class="status-dot dot-red"></span> 미노출
+                {% endif %}
+            </td>
+            <td>{{ r.browser_rank or '-' }}</td>
+            <td>
+                {% if r.status == 'exposed' %}
+                    <span class="badge badge-success">노출</span>
+                {% else %}
+                    <span class="badge badge-danger">미노출</span>
+                {% endif %}
+            </td>
+            <td>
+                {% if r.previous_status == 'exposed' %}
+                    <span class="badge badge-success">노출</span>
+                {% elif r.previous_status == 'not_exposed' %}
+                    <span class="badge badge-danger">미노출</span>
+                {% else %}
+                    -
+                {% endif %}
+            </td>
+            <td>
+                {% if r.status_changed %}
+                    <span class="badge badge-warning">변동</span>
+                {% else %}
+                    -
+                {% endif %}
+            </td>
+            <td>
+                {% if r.rank_change is not none and r.rank_change != 0 %}
+                    <span class="{% if r.rank_change < 0 %}text-green{% else %}text-red{% endif %}">
+                        {{ '%+d'|format(r.rank_change) }}
+                    </span>
+                {% else %}
+                    -
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<div class="empty-state">
+    <p>{{ target_date }} 날짜의 모니터링 결과가 없습니다.</p>
+    <p>모니터링이 아직 실행되지 않았거나, 노출 매핑이 등록되지 않았습니다.</p>
+</div>
+{% endif %}
+{% endblock %}

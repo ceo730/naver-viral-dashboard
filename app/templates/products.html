@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}상품 관리 - 네이버 바이럴 노출 관리{% endblock %}
+
+{% block content %}
+<h1>상품 관리</h1>
+
+<div class="form-section">
+    <h2>상품 등록</h2>
+    <form method="post" action="/products/create" class="inline-form">
+        <input type="text" name="name" placeholder="상품명" required>
+        <label class="checkbox-label">
+            <input type="checkbox" name="is_active" value="true" checked> 활성
+        </label>
+        <button type="submit" class="btn btn-primary">등록</button>
+    </form>
+</div>
+
+<table class="data-table">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>상품명</th>
+            <th>상세</th>
+            <th>키워드 수</th>
+            <th>상태</th>
+            <th>등록일</th>
+            <th>작업</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for p in products %}
+        <tr>
+            <td>{{ p.id }}</td>
+            <td>
+                <form method="post" action="/products/{{ p.id }}/update" class="inline-form">
+                    <input type="text" name="name" value="{{ p.name }}" required>
+                    <label class="checkbox-label">
+                        <input type="checkbox" name="is_active" value="true"
+                            {% if p.is_active %}checked{% endif %}> 활성
+                    </label>
+                    <button type="submit" class="btn btn-sm btn-secondary">수정</button>
+                </form>
+            </td>
+            <td>
+                <a href="/products/{{ p.id }}/detail">관리</a>
+            </td>
+            <td>
+                <a href="/keywords?product_id={{ p.id }}">{{ p.keyword_count }}개</a>
+            </td>
+            <td>
+                {% if p.is_active %}
+                    <span class="badge badge-success">활성</span>
+                {% else %}
+                    <span class="badge badge-danger">비활성</span>
+                {% endif %}
+            </td>
+            <td>{{ p.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td>
+                <form method="post" action="/products/{{ p.id }}/toggle" class="inline-form">
+                    <button type="submit" class="btn btn-sm btn-warning">
+                        {% if p.is_active %}비활성화{% else %}활성화{% endif %}
+                    </button>
+                </form>
+                <form method="post" action="/products/{{ p.id }}/delete" class="inline-form"
+                      onsubmit="return confirm('정말 삭제하시겠습니까? 관련 키워드와 매핑도 삭제됩니다.')">
+                    <button type="submit" class="btn btn-sm btn-danger">삭제</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% if not products %}
+<div class="empty-state">
+    <p>등록된 상품이 없습니다.</p>
+</div>
+{% endif %}
+{% endblock %}

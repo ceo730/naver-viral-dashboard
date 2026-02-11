@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}키워드 관리 - 네이버 바이럴 노출 관리{% endblock %}
+
+{% block content %}
+<h1>키워드 관리</h1>
+
+<div class="form-section">
+    <h2>키워드 등록</h2>
+    <form method="post" action="/keywords/create" class="inline-form">
+        <select name="product_id" required>
+            <option value="">상품 선택</option>
+            {% for p in products %}
+            <option value="{{ p.id }}">{{ p.name }}</option>
+            {% endfor %}
+        </select>
+        <input type="text" name="keyword" placeholder="키워드" required>
+        <label class="checkbox-label">
+            <input type="checkbox" name="is_active" value="true" checked> 활성
+        </label>
+        <button type="submit" class="btn btn-primary">등록</button>
+    </form>
+</div>
+
+<div class="form-section">
+    <h2>CSV 업로드</h2>
+    <form method="post" action="/keywords/upload-csv" enctype="multipart/form-data" class="inline-form">
+        <select name="product_id" required>
+            <option value="">상품 선택</option>
+            {% for p in products %}
+            <option value="{{ p.id }}">{{ p.name }}</option>
+            {% endfor %}
+        </select>
+        <input type="file" name="file" accept=".csv" required>
+        <button type="submit" class="btn btn-primary">업로드</button>
+    </form>
+    <small class="help-text">CSV 파일: 각 행의 첫 번째 열이 키워드. 중복은 자동 건너뜀.</small>
+</div>
+
+<div class="toolbar">
+    <form method="get" action="/keywords" class="inline-form">
+        <label>필터:</label>
+        <select name="product_id" onchange="this.form.submit()">
+            <option value="">전체 상품</option>
+            {% for p in products %}
+            <option value="{{ p.id }}" {% if selected_product_id == p.id %}selected{% endif %}>
+                {{ p.name }}
+            </option>
+            {% endfor %}
+        </select>
+    </form>
+</div>
+
+<table class="data-table">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>상품</th>
+            <th>키워드</th>
+            <th>상태</th>
+            <th>등록일</th>
+            <th>작업</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for kw in keywords %}
+        <tr>
+            <td>{{ kw.id }}</td>
+            <td>{{ kw.product_name }}</td>
+            <td>
+                <form method="post" action="/keywords/{{ kw.id }}/update" class="inline-form">
+                    <input type="text" name="keyword" value="{{ kw.keyword }}" required>
+                    <label class="checkbox-label">
+                        <input type="checkbox" name="is_active" value="true"
+                            {% if kw.is_active %}checked{% endif %}> 활성
+                    </label>
+                    <button type="submit" class="btn btn-sm btn-secondary">수정</button>
+                </form>
+            </td>
+            <td>
+                {% if kw.is_active %}
+                    <span class="badge badge-success">활성</span>
+                {% else %}
+                    <span class="badge badge-danger">비활성</span>
+                {% endif %}
+            </td>
+            <td>{{ kw.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td>
+                <form method="post" action="/keywords/{{ kw.id }}/toggle" class="inline-form">
+                    <button type="submit" class="btn btn-sm btn-warning">
+                        {% if kw.is_active %}비활성화{% else %}활성화{% endif %}
+                    </button>
+                </form>
+                <form method="post" action="/keywords/{{ kw.id }}/delete" class="inline-form"
+                      onsubmit="return confirm('정말 삭제하시겠습니까?')">
+                    <button type="submit" class="btn btn-sm btn-danger">삭제</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% if not keywords %}
+<div class="empty-state">
+    <p>등록된 키워드가 없습니다.</p>
+</div>
+{% endif %}
+{% endblock %}

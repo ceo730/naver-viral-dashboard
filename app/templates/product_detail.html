@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}{{ product.name }} - 상품 관리{% endblock %}
+
+{% block content %}
+<h1>{{ product.name }}</h1>
+
+<div class="form-section">
+    <h2>키워드 ({{ keywords|length }}개)</h2>
+    <form method="post" action="/products/{{ product.id }}/add-keyword" class="inline-form">
+        <input type="text" name="keyword" placeholder="새 키워드 입력" required>
+        <button type="submit" class="btn btn-primary">추가</button>
+    </form>
+    {% if keywords %}
+    <div style="margin-top: 10px;">
+        {% for kw in keywords %}
+        <span class="badge {% if kw.is_active %}badge-success{% else %}badge-danger{% endif %}"
+              style="margin: 2px; padding: 4px 8px;">
+            {{ kw.keyword }}
+            <form method="post" action="/products/{{ product.id }}/remove-keyword/{{ kw.id }}" class="inline-form" style="display:inline;"
+                  onsubmit="return confirm('키워드를 삭제하시겠습니까?')">
+                <button type="submit" style="background:none;border:none;cursor:pointer;color:inherit;padding:0 0 0 4px;">x</button>
+            </form>
+        </span>
+        {% endfor %}
+    </div>
+    {% endif %}
+</div>
+
+<div class="form-section">
+    <h2>바이럴 계정 등록</h2>
+    <p style="color: #888; font-size: 0.9em; margin-bottom: 8px;">
+        한 줄에 하나씩 입력. 블로그 URL, 카페 URL, 또는 카페 닉네임만 입력 가능.
+    </p>
+    <form method="post" action="/products/{{ product.id }}/add-accounts-bulk">
+        <textarea name="accounts_text" rows="8" style="width:100%; font-family:monospace; font-size:14px;"
+                  placeholder="https://blog.naver.com/myblog&#10;https://cafe.naver.com/mycafe&#10;https://cafe.naver.com/mycafe:닉네임&#10;카페닉네임만입력도가능"></textarea>
+        <div style="margin-top: 8px;">
+            <button type="submit" class="btn btn-primary">일괄 등록 + 자동매핑</button>
+        </div>
+    </form>
+</div>
+
+{% if blog_accounts or cafe_accounts %}
+<div class="form-section">
+    <h2>연결된 계정 ({{ blog_accounts|length + cafe_accounts|length }}개)</h2>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>유형</th>
+                <th>ID</th>
+                <th>작성자</th>
+                <th>URL</th>
+                <th>매핑 키워드</th>
+                <th>작업</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for b in blog_accounts %}
+            <tr>
+                <td><span class="badge badge-info">블로그</span></td>
+                <td>{{ b.blog_id }}</td>
+                <td>-</td>
+                <td><a href="{{ b.blog_url }}" target="_blank">{{ b.blog_url }}</a></td>
+                <td>{{ b.mapped_keyword_count }}개</td>
+                <td>
+                    <form method="post" action="/products/{{ product.id }}/remove-account" class="inline-form"
+                          onsubmit="return confirm('매핑을 해제하시겠습니까?')">
+                        <input type="hidden" name="account_type" value="blog">
+                        <input type="hidden" name="account_id" value="{{ b.id }}">
+                        <button type="submit" class="btn btn-sm btn-danger">해제</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+            {% for c in cafe_accounts %}
+            <tr>
+                <td><span class="badge badge-secondary">카페</span></td>
+                <td>{{ c.cafe_id }}</td>
+                <td>{{ c.writer_id or '-' }}</td>
+                <td><a href="{{ c.cafe_url }}" target="_blank">{{ c.cafe_url }}</a></td>
+                <td>{{ c.mapped_keyword_count }}개</td>
+                <td>
+                    <form method="post" action="/products/{{ product.id }}/remove-account" class="inline-form"
+                          onsubmit="return confirm('매핑을 해제하시겠습니까?')">
+                        <input type="hidden" name="account_type" value="cafe">
+                        <input type="hidden" name="account_id" value="{{ c.id }}">
+                        <button type="submit" class="btn btn-sm btn-danger">해제</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+
+<div style="margin-top: 20px;">
+    <a href="/products" class="btn btn-secondary">목록으로</a>
+</div>
+{% endblock %}

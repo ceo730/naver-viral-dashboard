@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}블로그 계정 관리 - 네이버 바이럴 노출 관리{% endblock %}
+
+{% block content %}
+<h1>블로그 계정 관리</h1>
+
+<div class="form-section">
+    <h2>블로그 계정 등록</h2>
+    <form method="post" action="/blog-accounts/create" class="inline-form">
+        <input type="text" name="blog_id" placeholder="네이버 블로그 ID" required>
+        <input type="text" name="blog_url" placeholder="블로그 URL (예: https://blog.naver.com/아이디)" required>
+        <label class="checkbox-label">
+            <input type="checkbox" name="is_active" value="true" checked> 활성
+        </label>
+        <button type="submit" class="btn btn-primary">등록</button>
+    </form>
+</div>
+
+<table class="data-table">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>블로그 ID</th>
+            <th>블로그 URL</th>
+            <th>상태</th>
+            <th>등록일</th>
+            <th>작업</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for a in accounts %}
+        <tr>
+            <td>{{ a.id }}</td>
+            <td>
+                <form method="post" action="/blog-accounts/{{ a.id }}/update" class="inline-form">
+                    <input type="text" name="blog_id" value="{{ a.blog_id }}" required>
+                    <input type="text" name="blog_url" value="{{ a.blog_url }}" required>
+                    <label class="checkbox-label">
+                        <input type="checkbox" name="is_active" value="true"
+                            {% if a.is_active %}checked{% endif %}> 활성
+                    </label>
+                    <button type="submit" class="btn btn-sm btn-secondary">수정</button>
+                </form>
+            </td>
+            <td>
+                <a href="{{ a.blog_url }}" target="_blank">{{ a.blog_url }}</a>
+            </td>
+            <td>
+                {% if a.is_active %}
+                    <span class="badge badge-success">활성</span>
+                {% else %}
+                    <span class="badge badge-danger">비활성</span>
+                {% endif %}
+            </td>
+            <td>{{ a.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td>
+                <form method="post" action="/blog-accounts/{{ a.id }}/toggle" class="inline-form">
+                    <button type="submit" class="btn btn-sm btn-warning">
+                        {% if a.is_active %}비활성화{% else %}활성화{% endif %}
+                    </button>
+                </form>
+                <form method="post" action="/blog-accounts/{{ a.id }}/delete" class="inline-form"
+                      onsubmit="return confirm('정말 삭제하시겠습니까?')">
+                    <button type="submit" class="btn btn-sm btn-danger">삭제</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% if not accounts %}
+<div class="empty-state">
+    <p>등록된 블로그 계정이 없습니다.</p>
+</div>
+{% endif %}
+{% endblock %}
